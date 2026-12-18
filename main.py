@@ -75,13 +75,14 @@ def run_team(api_key: str, goal: str) -> str:
         )
         notes.append(f"{agent.name} ({agent.role}):\n{answer}")
     print("\n[Chief / Project Manager] son çıktıyı hazırlıyor...")
+    team_notes = "\n\n".join(notes)
     return ask_groq(
         api_key,
         "You are Chief, the final engineer in a 12-agent software team. "
         "Produce the complete requested file content only. No Markdown fences or "
         "explanations outside the file. Incorporate security and testing notes. "
         "Never include API keys, passwords, or other secrets.",
-        f"PROJECT GOAL:\n{goal}\n\nTEAM REVIEWS:\n{'\n\n'.join(notes)}\n\n"
+        f"PROJECT GOAL:\n{goal}\n\nTEAM REVIEWS:\n{team_notes}\n\n"
         "Return the complete content for the single requested file.",
     )
 
