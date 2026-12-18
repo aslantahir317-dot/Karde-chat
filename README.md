@@ -1,1 +1,11 @@
 # CodeHive — 12 AI Agent\n\nCodeHive coordinates 12 specialist roles through the Groq chat-completions API. Chief combines the team's reviews into one file, then creates or updates that file in the configured GitHub repository.\n\n## Agents\n\nAtlas (architecture), Pixel (frontend), Nexus (backend), Schema (database), Aura (UI/UX), Shield (security), Deploy (DevOps), BugHunter (QA), Turbo (optimization), Scribe (documentation), Retro (compatibility), and Chief (coordination).\n\n## Requirements\n\n- Python 3.10+\n- A Groq API key\n- A GitHub token with Contents: Read and write permission for the target repository\n\n## Configure (Termux / Linux)\n\nSet these environment variables in your shell. Never paste keys into source code or commit them.\n\n    export GROQ_API_KEY='your-groq-key'\n    export GITHUB_TOKEN='your-github-token'\n    export GITHUB_REPOSITORY='owner/repository'\n    export GROQ_MODEL='llama-3.3-70b-versatile'  # optional\n    python main.py\n\nWhen prompted, describe the task and enter the path of the one file to create or update. CodeHive commits that file directly to the repository's default branch. It does not run generated code.\n\n## Safety notes\n\n- API keys are read from environment variables and are never written into generated files by CodeHive.\n- Sensitive key-file paths such as .env and .pem are blocked.\n- Review generated code before running it. A successful GitHub upload does not mean the code has been tested.\n- Groq and GitHub usage are subject to their own account limits and permissions.\n
+
+## Android APK
+
+The Android wrapper is in `app/`. A GitHub Actions workflow builds a debug APK when Android project files change.
+
+- Open the repository's **Actions** tab and select **Build Karde Chat APK**.
+- When the run finishes, download the `Karde-Chat-debug-apk` artifact.
+- The wrapper loads the hosted Streamlit service at `https://karde-chat.onrender.com`.
+
+The Render blueprint is `render.yaml`. The service must finish deploying before the APK can display the app. The current v3 AI engine uses Ollama; a cloud deployment does not automatically have your phone's Ollama installed, so hosted AI-provider integration still needs configuration.
