@@ -250,7 +250,78 @@ class GitHubManager:
 
 
 # ---------------------------------------------------------------------
-# 6. STREAMLIT APP
+# 6. POJINC CLOUD CHAT
+# ---------------------------------------------------------------------
+def render_pojinc_chat():
+    """Render a chat panel backed by the user's original POJINC service."""
+    base_url = os.getenv("POJINC_BASE_URL", "https://pojinc.onrender.com").rstrip("/")
+    st.subheader("💬 POJINC Sohbet")
+    try:
+        response = requests.get(f"{base_url}/api/providers", timeout=12)
+        response.raise_for_status()
+        provider_data = response.json()
+        providers = provider_data.get("providers", [])
+    except (requests.RequestException, ValueError) as exc:
+        st.error(f"POJINC sağlayıcıları alınamadı: {exc}")
+        return
+
+    if not providers:
+        st.warning("POJINC şu anda sağlayıcı bildirmiyor.")
+        return
+
+    provider_ids = [item.get("id") for item in providers if item.get("id")]
+    if not provider_ids:
+        st.warning("POJINC sağlayıcı listesi boş.")
+        return
+
+    configured = {
+        item.get("id"): bool(item.get("configured"))
+        for item in providers if item.get("id")
+    }
+    if "pojinc_chat_history" not in st.session_state:
+        st.session_state.pojinc_chat_history = []
+
+    for item in st.session_state.pojinc_chat_history[-20:]:
+        with st.chat_message(item["role"]):
+            st.markdown(item["content"])
+
+    with st.form("pojinc_chat_form", clear_on_submit=True):
+        selected_provider = st.selectbox(
+            "POJINC AI sağlayıcısı",
+            provider_ids,
+            index=provider_ids.index("openrouter") if "openrouter" in provider_ids else 0,
+        )
+        prompt = st.text_area("Mesajın", max_chars=4000, height=90)
+        submitted = st.form_submit_button("Gönder", type="primary")
+
+    if not configured.get(selected_provider, False):
+        st.caption("Seçili sağlayıcının API anahtarı POJINC sunucusunda ayarlı görünmüyor.")
+    if submitted:
+        if not prompt.strip():
+            st.warning("Önce bir mesaj yaz.")
+            return
+        st.session_state.pojinc_chat_history.append(
+            {"role": "user", "content": prompt.strip()}
+        )
+        try:
+            result = requests.post(
+                f"{base_url}/api/chat",
+                json={"message": prompt.strip(), "provider": selected_provider},
+                timeout=90,
+            )
+            result.raise_for_status()
+            data = result.json()
+            answer = data.get("reply") or data.get("error") or "POJINC boş yanıt döndürdü."
+        except (requests.RequestException, ValueError) as exc:
+            answer = f"POJINC bağlantı hatası: {exc}"
+        st.session_state.pojinc_chat_history.append(
+            {"role": "assistant", "content": str(answer)}
+        )
+        st.rerun()
+
+
+# ---------------------------------------------------------------------
+# 7. STREAMLIT APP
 # ---------------------------------------------------------------------
 def main():
     st.set_page_config(page_title="CodeHive Ultimate v3.0", layout="wide")
@@ -266,6 +337,8 @@ def main():
         use_local_ai = st.checkbox("Ollama kullan (varsayılan: Qwen2.5-Coder 1.5B)")
         ollama_model = st.text_input("Ollama model adı", value="qwen2.5-coder:1.5b")
         start_btn = st.button("🚀 Geliştirmeyi başlat", type="primary")
+
+    render_pojinc_chat()
 
     if not start_btn:
         st.caption("Başlamak için GitHub erişim bilgilerini girin.")
